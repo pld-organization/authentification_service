@@ -224,7 +224,7 @@ export class AuthService {
       });
 
       const payload = ticket.getPayload();
-      if (!payload?.email) {
+      if (!payload || !payload.email) {
         throw new UnauthorizedException('Token Google invalide');
       }
 
@@ -262,14 +262,30 @@ export class AuthService {
 
   async completeProfile(userId: string, data: any) {
     const user = await this.usersService.findById(userId);
-
-    if (user!.role === Role.PATIENT) {
-      await this.usersService.updatePatientProfile(userId, data);
-    } else if (user!.role === Role.DOCTOR) {
-      await this.usersService.updateDoctorProfile(userId, data);
+    if (!user) {
+      throw new UnauthorizedException('Utilisateur introuvable');
     }
 
-    return { message: 'Profil complété avec succès' };
+    if (user.role === Role.PATIENT) {
+      await this.usersService.updatePatientProfile(userId, {
+        firstName: data.firstName,
+        lastName: data.lastName,
+        password: data.password,
+        phoneNumber: data.phoneNumber,
+        bloodType: data.bloodType,
+        gender: data.gender,
+      });
+    } else if (user.role === Role.DOCTOR) {
+      await this.usersService.updateDoctorProfile(userId, {
+        firstName: data.firstName,
+        lastName: data.lastName,
+        password: data.password,
+        speciality: data.speciality,
+        establishment: data.establishment,
+      });
+    }
+
+    return { message: 'Profil modifié avec succès' };
   }
 
   private async generateTokens(id: string, email: string, role: string) {

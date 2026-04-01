@@ -12,13 +12,13 @@ import { BloodType } from '../common/BloodGroup.enum';
 export class UsersService {
   constructor(
     @InjectRepository(User)
-    private readonly userRepository: Repository<User>,
+    private userRepository: Repository<User>,
 
     @InjectRepository(Patient)
-    private readonly patientRepository: Repository<Patient>,
+    private patientRepository: Repository<Patient>,
 
     @InjectRepository(Doctor)
-    private readonly doctorRepository: Repository<Doctor>,
+    private doctorRepository: Repository<Doctor>,
   ) {}
 
   async findByEmail(email: string): Promise<User | null> {
@@ -65,8 +65,8 @@ export class UsersService {
 
     const bloodType: BloodType | undefined =
       data.bloodType &&
-      Object.values(BloodType).includes(data.bloodType)
-        ? (data.bloodType)
+      Object.values(BloodType).includes(data.bloodType as BloodType)
+        ? (data.bloodType as BloodType)
         : undefined;
 
     const patient = this.patientRepository.create({
@@ -123,6 +123,7 @@ export class UsersService {
       role: data.role,
       firstName: data.firstName || '',
       lastName: data.lastName || '',
+      password: '',
     });
     await this.userRepository.save(user);
     return user;
@@ -133,55 +134,72 @@ export class UsersService {
     data: {
       firstName?: string;
       lastName?: string;
+      password?: string;
       phoneNumber?: string;
       bloodType?: BloodType;
       gender?: string;
     },
   ): Promise<void> {
     const user = await this.findById(userId);
-    if (!user?.patient) {
+    if (!user || !user.patient) {
       throw new NotFoundException('Patient not found');
     }
 
-    if (data.firstName || data.lastName) {
-      await this.userRepository.update(
-        { id: userId },
-        {
-          ...(data.firstName && { firstName: data.firstName }),
-          ...(data.lastName && { lastName: data.lastName }),
-        },
-      );
+   
+    const userUpdate: Partial<User> = {};
+    if (data.firstName) userUpdate.firstName = data.firstName;
+    if (data.lastName) userUpdate.lastName = data.lastName;
+    if (data.password) userUpdate.password = await hashPassword(data.password);
+
+    if (Object.keys(userUpdate).length > 0) {
+      await this.userRepository.update({ id: userId }, userUpdate);
     }
 
-    const patientUpdate: Partial<Patient> = {
-      ...(data.phoneNumber !== undefined && { phoneNumber: data.phoneNumber }),
-      ...(data.gender !== undefined && { gender: data.gender }),
-      ...(data.bloodType &&
-        Object.values(BloodType).includes(data.bloodType) && {
-          bloodType: data.bloodType,
-        }),
-    };
+   
+    const patientUpdate: Partial<Patient> = {};
+    if (data.phoneNumber !== undefined) patientUpdate.phoneNumber = data.phoneNumber;
+    if (data.gender !== undefined) patientUpdate.gender = data.gender;
+    if (data.bloodType && Object.values(BloodType).includes(data.bloodType)) {
+      patientUpdate.bloodType = data.bloodType;
+    }
 
     if (Object.keys(patientUpdate).length > 0) {
-      await this.patientRepository.update(
-        { id: user.patient.id },
-        patientUpdate,
-      );
+      await this.patientRepository.update({ id: user.patient.id }, patientUpdate);
     }
   }
 
   async updateDoctorProfile(
     userId: string,
     data: {
+      firstName?: string;
+      lastName?: string;
+      password?: string;
       speciality?: string;
       establishment?: string;
     },
   ): Promise<void> {
     const user = await this.findById(userId);
-    if (!user?.doctor) {
+    if (!user || !user.doctor) {
       throw new NotFoundException('Doctor not found');
     }
 
-    await this.doctorRepository.update({ id: user.doctor.id }, data);
+    
+    const userUpdate: Partial<User> = {};
+    if (data.firstName) userUpdate.firstName = data.firstName;
+    if (data.lastName) userUpdate.lastName = data.lastName;
+    if (data.password) userUpdate.password = await hashPassword(data.password);
+
+    if (Object.keys(userUpdate).length > 0) {
+      await this.userRepository.update({ id: userId }, userUpdate);
+    }
+
+    
+    const doctorUpdate: Partial<Doctor> = {};
+    if (data.speciality !== undefined) doctorUpdate.speciality = data.speciality;
+    if (data.establishment !== undefined) doctorUpdate.establishment = data.establishment;
+
+    if (Object.keys(doctorUpdate).length > 0) {
+      await this.doctorRepository.update({ id: user.doctor.id }, doctorUpdate);
+    }
   }
 }

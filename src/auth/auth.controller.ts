@@ -2,6 +2,7 @@ import {
   Controller,
   Post,
   Get,
+  Patch,
   Body,
   Req,
   Res,
@@ -55,6 +56,14 @@ export class AuthController {
     return this.authService.getProfile(userId);
   }
 
+  @Patch('profile')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AuthGuard('jwt'))
+  async updateProfile(@Req() req: Request, @Body() body: any) {
+    const userId = (req.user as any).id;
+    return this.authService.completeProfile(userId, body);
+  }
+
   @Get('google')
   @UseGuards(AuthGuard('google'))
   async googleAuth(@Query('role') role: string) {}
@@ -63,15 +72,13 @@ export class AuthController {
   @UseGuards(AuthGuard('google'))
   async googleCallback(@Req() req: Request, @Res() res: Response) {
     const result = await this.authService.googleLogin(req.user as any);
-
     if (result.isNewUser) {
       return res.redirect(
-        `http://localhost:3000/complete-profile?token=${result.accessToken}&role=${result.role}`,
+        `http://localhost:3001/complete-profile?token=${result.accessToken}&role=${result.role}`,
       );
     }
-
     return res.redirect(
-      `http://localhost:3000/login-success?token=${result.accessToken}`,
+      `http://localhost:3001/login-success?token=${result.accessToken}`,
     );
   }
 
