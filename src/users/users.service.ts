@@ -85,28 +85,30 @@ export class UsersService {
     password: string;
     firstName: string;
     lastName: string;
+    serialNumber: string;
     speciality: string;
-    establishment?: string;
+    establishment: string;
   }): Promise<User> {
+
     const hashedPassword = await hashPassword(data.password);
 
     const user = this.userRepository.create({
       email: data.email,
       password: hashedPassword,
+      role: Role.DOCTOR,
       firstName: data.firstName,
       lastName: data.lastName,
-      role: Role.DOCTOR,
     });
-
     await this.userRepository.save(user);
 
     const doctor = this.doctorRepository.create({
+      serialNumber: data.serialNumber,
       speciality: data.speciality,
       establishment: data.establishment,
-      user: user,
+      user,
     });
-
     await this.doctorRepository.save(doctor);
+
     return user;
   }
 

@@ -20,6 +20,10 @@ export class RegisterDto {
   @MinLength(8)
   password!: string;
 
+  @IsOptional()
+  @IsString()
+  serialNumber?: string;
+
   @IsEnum(Role)
   @IsNotEmpty()
   role!: Role;

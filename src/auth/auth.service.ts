@@ -9,6 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import { OAuth2Client } from 'google-auth-library';
 import { UsersService } from '../users/users.service';
 import { SessionService } from '../session/session.service';
+import { MinisterService } from '../users/minister.service';
 import { comparePassword } from '../common/hash.util';
 import { Role } from '../common/role.enum';
 import { RegisterDto } from './dto/register.dto';
@@ -24,6 +25,7 @@ export class AuthService {
     private readonly sessionService: SessionService,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
+    private readonly ministerService: MinisterService,
   ) {
     this.webClient = new OAuth2Client(
       this.configService.get<string>('GOOGLE_CLIENT_ID'),
@@ -41,6 +43,7 @@ export class AuthService {
     }
 
     let user;
+
     if (dto.role === Role.PATIENT) {
       user = await this.usersService.createPatient({
         email: dto.email,
@@ -51,15 +54,37 @@ export class AuthService {
         bloodType: dto.bloodType,
         gender: dto.gender,
       });
+
     } else if (dto.role === Role.DOCTOR) {
-      user = await this.usersService.createDoctor({
+
+      const isValid = await this.ministerService.isValidSerialNumber(dto.serialNumber!);
+      if (!isValid) {
+        throw new BadRequestException(
+          'Matricule invalide, contactez le ministère de la santé'
+        );
+      }
+
+      const isUsed = await this.ministerService.isAlreadyUsed(dto.serialNumber!);
+      if (isUsed) {
+        throw new ConflictException(
+          'Ce matricule est déjà associé à un compte'
+        );
+      }
+
+      const doctorData = {
         email: dto.email,
         password: dto.password,
         firstName: dto.firstName!,
         lastName: dto.lastName!,
+        serialNumber: dto.serialNumber!,
         speciality: dto.speciality!,
-        establishment: dto.establishment,
-      });
+        establishment: dto.establishment!,
+      } as any;
+
+      user = await this.usersService.createDoctor(doctorData);
+
+      await this.ministerService.markAsUsed(dto.serialNumber!);
+
     } else {
       throw new BadRequestException('Rôle invalide');
     }
