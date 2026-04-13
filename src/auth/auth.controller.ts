@@ -2,21 +2,19 @@ import {
   Controller,
   Post,
   Get,
-  Patch,
   Body,
   Req,
   Res,
+  Param,
   UseGuards,
   HttpCode,
   HttpStatus,
-  Query,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
-import { Role } from '../common/role.enum';
 
 @Controller('auth')
 export class AuthController {
@@ -56,17 +54,40 @@ export class AuthController {
     return this.authService.getProfile(userId);
   }
 
-  @Patch('profile')
+ 
+  @Get('patients/ids')
   @HttpCode(HttpStatus.OK)
   @UseGuards(AuthGuard('jwt'))
-  async updateProfile(@Req() req: Request, @Body() body: any) {
-    const userId = (req.user as any).id;
-    return this.authService.completeProfile(userId, body);
+  async getAllPatientIds() {
+    return this.authService.getAllPatientIds();
   }
+
+  @Get('doctors/ids')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AuthGuard('jwt'))
+  async getAllDoctorIds() {
+    return this.authService.getAllDoctorIds();
+  }
+
+  @Get('patient/:id')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AuthGuard('jwt'))
+  async getPatientById(@Param('id') id: string) {
+    return this.authService.getPatientById(id);
+  }
+
+  @Get('doctor/:id')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AuthGuard('jwt'))
+  async getDoctorById(@Param('id') id: string) {
+    return this.authService.getDoctorById(id);
+  }
+
+ 
 
   @Get('google')
   @UseGuards(AuthGuard('google'))
-  async googleAuth(@Query('role') role: string) {}
+  async googleAuth() {}
 
   @Get('google/callback')
   @UseGuards(AuthGuard('google'))
@@ -87,9 +108,8 @@ export class AuthController {
   async googleMobileAuth(
     @Body('idToken') idToken: string,
     @Body('platform') platform: 'android' | 'ios',
-    @Body('role') role: Role,
   ) {
-    return this.authService.googleMobileLogin(idToken, platform, role);
+    return this.authService.googleMobileLogin(idToken, platform);
   }
 
   @Post('complete-profile')

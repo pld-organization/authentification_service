@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { v4 as uuidv4 } from 'uuid';
 import { User } from './user.entity';
 import { Patient } from './patient.entity';
 import { Doctor } from './doctor.entity';
@@ -89,7 +90,6 @@ export class UsersService {
     speciality: string;
     establishment: string;
   }): Promise<User> {
-
     const hashedPassword = await hashPassword(data.password);
 
     const user = this.userRepository.create({
@@ -101,7 +101,9 @@ export class UsersService {
     });
     await this.userRepository.save(user);
 
+   
     const doctor = this.doctorRepository.create({
+      id: uuidv4(),
       serialNumber: data.serialNumber,
       speciality: data.speciality,
       establishment: data.establishment,
@@ -147,7 +149,6 @@ export class UsersService {
       throw new NotFoundException('Patient not found');
     }
 
-   
     const userUpdate: Partial<User> = {};
     if (data.firstName) userUpdate.firstName = data.firstName;
     if (data.lastName) userUpdate.lastName = data.lastName;
@@ -157,7 +158,6 @@ export class UsersService {
       await this.userRepository.update({ id: userId }, userUpdate);
     }
 
-   
     const patientUpdate: Partial<Patient> = {};
     if (data.phoneNumber !== undefined) patientUpdate.phoneNumber = data.phoneNumber;
     if (data.gender !== undefined) patientUpdate.gender = data.gender;
@@ -185,7 +185,6 @@ export class UsersService {
       throw new NotFoundException('Doctor not found');
     }
 
-    
     const userUpdate: Partial<User> = {};
     if (data.firstName) userUpdate.firstName = data.firstName;
     if (data.lastName) userUpdate.lastName = data.lastName;
@@ -195,7 +194,6 @@ export class UsersService {
       await this.userRepository.update({ id: userId }, userUpdate);
     }
 
-    
     const doctorUpdate: Partial<Doctor> = {};
     if (data.speciality !== undefined) doctorUpdate.speciality = data.speciality;
     if (data.establishment !== undefined) doctorUpdate.establishment = data.establishment;
@@ -203,5 +201,13 @@ export class UsersService {
     if (Object.keys(doctorUpdate).length > 0) {
       await this.doctorRepository.update({ id: user.doctor.id }, doctorUpdate);
     }
+  }
+
+  async findAllIdsByRole(role: Role): Promise<{ ids: string[] }> {
+    const users = await this.userRepository.find({
+      where: { role },
+      select: ['id'],
+    });
+    return { ids: users.map((u) => u.id) };
   }
 }
