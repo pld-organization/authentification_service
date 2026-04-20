@@ -14,8 +14,10 @@ async function bootstrap() {
   }));
 
   app.enableCors({
-    origin: ["*"],
+    origin: true, 
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Cookie'],
   });
 
   await app.listen(process.env.PORT || 3000);
